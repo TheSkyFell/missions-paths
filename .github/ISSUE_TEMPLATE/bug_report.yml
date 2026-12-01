@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Missions Paths doesn't work, or crashes the game
+description: "Something in Missions Paths doesn't work, or crashes the game"
 labels: [bug]
 body:
   - type: input

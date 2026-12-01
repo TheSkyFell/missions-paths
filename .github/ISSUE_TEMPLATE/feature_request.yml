@@ -1,5 +1,5 @@
 name: Suggestion
-description: An idea or change for Missions Paths
+description: "An idea or change for Missions Paths"
 labels: [enhancement]
 body:
   - type: textarea
