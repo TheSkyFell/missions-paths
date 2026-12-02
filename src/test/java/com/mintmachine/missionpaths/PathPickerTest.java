@@ -2,8 +2,17 @@ package com.mintmachine.missionpaths;
 
 import com.mintmachine.missionpaths.PathPicker.Option;
 import com.mintmachine.missionpaths.PathPicker.Pick;
-import java.util.*;
-
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.TreeMap;
 import org.junit.jupiter.api.Test;
 
 /** Checks the picking rules on made-up sub-missions. No Minecraft needed. */
@@ -32,13 +41,13 @@ class PathPickerTest {
     @Test
     void picksTwoPerPathAndRerollsInPath() {
         // ---- layout
-        List<String> l = PathPicker.layout(slots("create", 2, "travel", 2, "magic", 2, "farming", 2, "fishing", 2), 10);
-        check(l.equals(List.of("create", "travel", "magic", "farming", "fishing", "create", "travel", "magic",
-                "farming", "fishing")),
-                "round-robin layout puts each path on one row: " + l);
-        check(PathPicker.layout(slots("a", 3, "b", 1), 10).equals(Arrays.asList("a", "b", "a", "a", null, null, null,
-                null, null, null)),
-                "short layout is padded with 'any'");
+        Map<String, Integer> twoPerPath = slots("create", 2, "travel", 2, "magic", 2, "farming", 2, "fishing", 2);
+        List<String> l = PathPicker.layout(twoPerPath, 10);
+        List<String> rows = List.of("create", "travel", "magic", "farming", "fishing", "create", "travel", "magic",
+                "farming", "fishing");
+        check(l.equals(rows), "round-robin layout puts each path on one row: " + l);
+        List<String> padded = Arrays.asList("a", "b", "a", "a", null, null, null, null, null, null);
+        check(PathPicker.layout(slots("a", 3, "b", 1), 10).equals(padded), "short layout is padded with 'any'");
         check(PathPicker.layout(slots("a", 8, "b", 8), 10).size() == 10, "long layout is cut to 10");
         check(PathPicker.layout(slots("a", 0, "b", 10), 10).equals(Collections.nCopies(10, "b")),
                 "zero-slot path skipped");
@@ -63,12 +72,13 @@ class PathPickerTest {
         pool.add(opt("kill", false, 1, "fishing", "guardian", "drowned"));
         pool.add(opt("eat", false, 1, "fishing", "cooked_cod"));
         PathPicker picker = new PathPicker(pool);
-        List<String> layout = PathPicker.layout(slots("create", 2, "travel", 2, "magic", 2, "farming", 2, "fishing",
-                2), 10);
+        List<String> layout = PathPicker.layout(twoPerPath, 10);
 
         Random rnd = new Random(42);
         Map<String, Integer> fishWeeks = new HashMap<>();
-        int weeks = 20000, harvesterTwice = 0, onceRepeats = 0;
+        int weeks = 20000;
+        int harvesterTwice = 0;
+        int onceRepeats = 0;
         Map<String, Map<String, Integer>> typeCount = new TreeMap<>();
         for (int w = 0; w < weeks; w++) {
             List<Pick> week = picker.week(layout, rnd);
@@ -127,7 +137,8 @@ class PathPickerTest {
             int partner = idx < 5 ? idx + 5 : idx - 5;
             if (n.type().equals(week.get(partner).type())) {
                 // allowed only when the path had nothing of another type left to give
-                Set<String> taken = new HashSet<>(), onceTaken = new HashSet<>();
+                Set<String> taken = new HashSet<>();
+                Set<String> onceTaken = new HashSet<>();
                 for (int i = 0; i < 10; i++) {
                     taken.add(active.get(i)[0] + "|" + active.get(i)[1]);
                     if (i != idx && picker.isOnce(active.get(i)[0])) {
@@ -135,12 +146,11 @@ class PathPickerTest {
                     }
                 }
                 for (Option o : pool) {
-                    if (o.path().equals(n.path()) && !o.type().equals(n.type()) && !(o.once()
-                            && onceTaken.contains(o.type()))) {
+                    boolean otherType = o.path().equals(n.path()) && !o.type().equals(n.type());
+                    if (otherType && !(o.once() && onceTaken.contains(o.type()))) {
                         for (String it : o.items()) {
-                            check(taken.contains(o.type() + "|" + it),
-                                    "reroll repeated the type " + n.type() + " though " + o.type() + " " + it
-                                    + " was free");
+                            check(taken.contains(o.type() + "|" + it), "reroll repeated the type " + n.type()
+                                    + " though " + o.type() + " " + it + " was free");
                         }
                     }
                 }
@@ -175,8 +185,9 @@ class PathPickerTest {
         check(week.size() == 10, "unknown path and padding still give 10");
 
         // ---- only once-types left in a path: they may repeat rather than leave the slot to another path
-        List<Option> onceOnly = List.of(opt("dive", true, 1, "travel", "water", "lava"), opt("craft", false, 1,
-                "create", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"));
+        List<Option> onceOnly = List.of(
+                opt("dive", true, 1, "travel", "water", "lava"),
+                opt("craft", false, 1, "create", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j"));
         week = new PathPicker(onceOnly).week(PathPicker.layout(slots("travel", 2, "create", 8), 10), rnd);
         check(week.stream().filter(p -> p.type().equals("dive")).count() == 2,
                 "both travel slots are dives (water and lava)");
