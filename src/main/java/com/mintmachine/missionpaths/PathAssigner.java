@@ -11,12 +11,13 @@ import com.mintmachine.missionpaths.PathPicker.Pick;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -49,11 +50,17 @@ public final class PathAssigner {
     public static List<CompoundTag> week(Map<MissionType, MissionTypeConfig> missions) {
         try {
             PathConfig cfg = config();
-            if (!cfg.enabled) return null;
+            if (!cfg.enabled) {
+                return null;
+            }
             List<Pick> picks = picker(missions, cfg, index()).week(PathPicker.layout(cfg.slots, MISSIONS), random);
-            if (picks == null) return null;
+            if (picks == null) {
+                return null;
+            }
             List<CompoundTag> tags = new ArrayList<>(picks.size());
-            for (Pick p : picks) tags.add(tag(p));
+            for (Pick p : picks) {
+                tags.add(tag(p));
+            }
             return tags;
         } catch (Throwable t) {
             report("handing out the week's missions", t);
@@ -65,7 +72,9 @@ public final class PathAssigner {
     public static CompoundTag reroll(Map<MissionType, MissionTypeConfig> missions, ListTag active, int index) {
         try {
             PathConfig cfg = config();
-            if (!cfg.enabled || active == null || index < 0 || index >= active.size()) return null;
+            if (!cfg.enabled || active == null || index < 0 || index >= active.size()) {
+                return null;
+            }
             PathIndex idx = index();
             List<String[]> current = new ArrayList<>(active.size());
             for (int i = 0; i < active.size(); i++) {
@@ -86,18 +95,24 @@ public final class PathAssigner {
     static PathPicker picker(Map<MissionType, MissionTypeConfig> missions, PathConfig cfg, PathIndex idx) {
         List<Option> options = new ArrayList<>();
         for (MissionTypeConfig tc : missions.values()) {
-            if (tc == null || tc.missionType() == null || tc.subMissions() == null) continue;
+            if (tc == null || tc.missionType() == null || tc.subMissions() == null) {
+                continue;
+            }
             MissionType type = tc.missionType();
             String id = type.id();
             boolean once = type.assignOnlyOnce();
             for (SubMissionConfig sub : tc.subMissions().values()) {
                 // the Missions mod would fail on a sub-mission without items, titles or rewards: leave those out
                 if (sub == null || isEmpty(sub.items()) || sub.titles() == null || sub.titles().isEmpty()
-                        || sub.rewards() == null || sub.rewards().isEmpty()) continue;
+                        || sub.rewards() == null || sub.rewards().isEmpty()) {
+                    continue;
+                }
                 Map<String, int[]> items = new TreeMap<>();
                 sub.items().forEach((item, r) -> items.put(item, new int[] {r.lower(), r.upper()}));
                 String path = idx.pathOf(id, items);
-                if (path == null) path = cfg.pathOfType(id);
+                if (path == null) {
+                    path = cfg.pathOfType(id);
+                }
                 options.add(new Option(id, once, tc.weight(), path, sub, List.copyOf(items.keySet())));
             }
         }
@@ -107,7 +122,9 @@ public final class PathAssigner {
     /** The path of a current mission: written on it, or (for missions handed out before this add-on) looked up. */
     static String slotPath(CompoundTag mission, PathConfig cfg, PathIndex idx) {
         String path = mission.getString("path");
-        if (!path.isEmpty()) return path;
+        if (!path.isEmpty()) {
+            return path;
+        }
         String type = mission.getString("mission_id");
         path = idx.pathOfItem(type, mission.getString("item"));
         return path != null ? path : cfg.pathOfType(type);
@@ -131,7 +148,9 @@ public final class PathAssigner {
         return tag;
     }
 
-    private static boolean isEmpty(Map<?, ?> m) { return m == null || m.isEmpty(); }
+    private static boolean isEmpty(Map<?, ?> m) {
+        return m == null || m.isEmpty();
+    }
 
     // ---------------------------------------------------------------- config files
 
@@ -151,10 +170,12 @@ public final class PathAssigner {
         if (index == null || stamp != indexStamp) {
             try {
                 index = PathIndex.read(file);
-                for (String w : index.warnings) LOG.warn("[missions_paths] {}", w);
+                for (String w : index.warnings) {
+                    LOG.warn("[missions_paths] {}", w);
+                }
             } catch (Exception e) {
-                LOG.warn("[missions_paths] Couldn't read the paths in {} ({}); every mission type uses its path from {}",
-                        file, e.toString(), PathConfig.FILE_NAME);
+                LOG.warn("[missions_paths] Couldn't read the paths in {} ({}); every mission type uses its path "
+                        + "from {}", file, e.toString(), PathConfig.FILE_NAME);
                 index = PathIndex.empty();
             }
             indexStamp = stamp;
@@ -170,7 +191,9 @@ public final class PathAssigner {
         }
     }
 
-    /** Logs a problem once (with its stack trace), then quietly: the Missions mod's own picking takes over each time. */
+    /**
+     * Logs a problem once (with its stack trace), then quietly: the Missions mod's own picking takes over each time.
+     */
     private static void report(String what, Throwable t) {
         String key = what + ':' + t;
         if (reported.add(key)) {
@@ -187,7 +210,8 @@ public final class PathAssigner {
         try {
             PathConfig cfg = config();
             if (!cfg.enabled) {
-                LOG.info("[missions_paths] Disabled in {}: the Missions mod picks missions itself", PathConfig.FILE_NAME);
+                LOG.info("[missions_paths] Disabled in {}: the Missions mod picks missions itself",
+                        PathConfig.FILE_NAME);
                 return;
             }
             PathIndex idx = index();
@@ -195,24 +219,33 @@ public final class PathAssigner {
             StringBuilder slots = new StringBuilder();
             cfg.slots.forEach((p, n) -> slots.append(slots.length() == 0 ? "" : ", ").append(p).append(' ').append(n));
             StringBuilder pool = new StringBuilder();
-            java.util.LinkedHashSet<String> order = new java.util.LinkedHashSet<>(cfg.slots.keySet());
-            order.addAll(new java.util.TreeSet<>(picker.paths()));
-            for (String p : order) pool.append(pool.length() == 0 ? "" : ", ").append(p).append(' ').append(picker.count(p));
+            Set<String> order = new LinkedHashSet<>(cfg.slots.keySet());
+            order.addAll(new TreeSet<>(picker.paths()));
+            for (String p : order) {
+                pool.append(pool.length() == 0 ? "" : ", ").append(p).append(' ').append(picker.count(p));
+            }
             LOG.info("[missions_paths] Weekly missions by path: {} (sub-missions: {})", slots, pool);
-            if (cfg.totalSlots() != MISSIONS)
-                LOG.warn("[missions_paths] The slots in {} add up to {}, not {}: {}", PathConfig.FILE_NAME, cfg.totalSlots(),
-                        MISSIONS, cfg.totalSlots() < MISSIONS ? "the rest come from any path" : "only the first 10 are used");
-            for (Map.Entry<String, Integer> e : cfg.slots.entrySet())
-                if (e.getValue() > 0 && picker.count(e.getKey()) == 0)
-                    LOG.warn("[missions_paths] Path '{}' has {} slots but no sub-missions; its slots come from the other paths",
-                            e.getKey(), e.getValue());
-            for (String p : picker.paths())
-                if (cfg.slots.getOrDefault(p, 0) <= 0)
-                    LOG.warn("[missions_paths] {} sub-missions are on path '{}', which has no slots in {}; they're only used "
-                            + "when another path runs out", picker.count(p), p, PathConfig.FILE_NAME);
-            if (idx.untagged > 0)
+            if (cfg.totalSlots() != MISSIONS) {
+                LOG.warn("[missions_paths] The slots in {} add up to {}, not {}: {}", PathConfig.FILE_NAME,
+                        cfg.totalSlots(), MISSIONS,
+                        cfg.totalSlots() < MISSIONS ? "the rest come from any path" : "only the first 10 are used");
+            }
+            for (Map.Entry<String, Integer> e : cfg.slots.entrySet()) {
+                if (e.getValue() > 0 && picker.count(e.getKey()) == 0) {
+                    LOG.warn("[missions_paths] Path '{}' has {} slots but no sub-missions; its slots come from "
+                            + "the other paths", e.getKey(), e.getValue());
+                }
+            }
+            for (String p : picker.paths()) {
+                if (cfg.slots.getOrDefault(p, 0) <= 0) {
+                    LOG.warn("[missions_paths] {} sub-missions are on path '{}', which has no slots in {}; they're "
+                            + "only used when another path runs out", picker.count(p), p, PathConfig.FILE_NAME);
+                }
+            }
+            if (idx.untagged > 0) {
                 LOG.info("[missions_paths] {} sub-missions in missions.json have no \"path\" and use their type's path",
                         idx.untagged);
+            }
         } catch (Throwable t) {
             report("checking the paths", t);
         }

@@ -16,8 +16,8 @@ import java.util.TreeMap;
 
 /**
  * The "path" of each sub-mission, read from the Missions mod's own missions.json. The Missions mod ignores fields it
- * doesn't know, so the path sits on the sub-mission itself. Its parsed config keeps only titles, items and rewards, so a
- * sub-mission is matched back to its path by its type and items (with their amounts), which are unique within a type.
+ * doesn't know, so the path sits on the sub-mission itself. Its parsed config keeps only titles, items and rewards, so
+ * a sub-mission is matched back to its path by its type and items (with their amounts), which are unique within a type.
  */
 public final class PathIndex {
     /** type -> item signature -> path */
@@ -30,34 +30,52 @@ public final class PathIndex {
     private PathIndex(JsonObject root) {
         int noPath = 0;
         for (Map.Entry<String, JsonElement> t : root.entrySet()) {
-            if (!t.getValue().isJsonObject()) continue;   // "config-version"
+            if (!t.getValue().isJsonObject()) {
+                continue;   // "config-version"
+            }
             JsonObject type = t.getValue().getAsJsonObject();
-            if (!type.has("missions") || !type.get("missions").isJsonArray()) continue;
+            if (!type.has("missions") || !type.get("missions").isJsonArray()) {
+                continue;
+            }
             for (JsonElement m : type.getAsJsonArray("missions")) {
-                if (!m.isJsonObject()) continue;
+                if (!m.isJsonObject()) {
+                    continue;
+                }
                 JsonObject sub = m.getAsJsonObject();
-                if (!sub.has("path") || !sub.has("items")) { noPath++; continue; }
+                if (!sub.has("path") || !sub.has("items")) {
+                    noPath++;
+                    continue;
+                }
                 String path = sub.get("path").getAsString().trim();
-                if (path.isEmpty()) { noPath++; continue; }
+                if (path.isEmpty()) {
+                    noPath++;
+                    continue;
+                }
                 Map<String, int[]> items = new TreeMap<>();
-                for (Map.Entry<String, JsonElement> it : sub.getAsJsonObject("items").entrySet())
+                for (Map.Entry<String, JsonElement> it : sub.getAsJsonObject("items").entrySet()) {
                     items.put(it.getKey(), range(it.getValue().getAsString()));
+                }
                 String sig = signature(items);
                 String prev = byItems.computeIfAbsent(t.getKey(), k -> new HashMap<>()).putIfAbsent(sig, path);
-                if (prev != null && !prev.equals(path))
+                if (prev != null && !prev.equals(path)) {
                     warnings.add("two '" + t.getKey() + "' sub-missions have the same items but different paths ("
                             + prev + ", " + path + "); both count as " + prev);
-                for (String item : items.keySet())
+                }
+                for (String item : items.keySet()) {
                     byItem.computeIfAbsent(t.getKey() + '|' + item, k -> new LinkedHashSet<>()).add(path);
+                }
             }
         }
         this.untagged = noPath;
     }
 
-    static PathIndex empty() { return new PathIndex(new JsonObject()); }
+    static PathIndex empty() {
+        return new PathIndex(new JsonObject());
+    }
 
     static PathIndex read(Path missionsJson) throws Exception {
-        return new PathIndex(JsonParser.parseString(Files.readString(missionsJson, StandardCharsets.UTF_8)).getAsJsonObject());
+        String json = Files.readString(missionsJson, StandardCharsets.UTF_8);
+        return new PathIndex(JsonParser.parseString(json).getAsJsonObject());
     }
 
     /** The path written on the sub-mission of {@code type} with these items and amounts, or null. */
@@ -75,7 +93,8 @@ public final class PathIndex {
     /** Same parsing as the Missions mod's Range.fromString: "lo-hi", either order. */
     static int[] range(String s) {
         String[] split = s.split("-");
-        int a = Integer.parseInt(split[0].trim()), b = Integer.parseInt(split[1].trim());
+        int a = Integer.parseInt(split[0].trim());
+        int b = Integer.parseInt(split[1].trim());
         return new int[] {Math.min(a, b), Math.max(a, b)};
     }
 

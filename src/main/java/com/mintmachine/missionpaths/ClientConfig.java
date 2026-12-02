@@ -11,7 +11,8 @@ final class ClientConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        PAUSE_MENU_BUTTONS = b.comment("Add \"Missions\" (the Missions mod's screen) and \"Guide\" (the BRNQuest quest book, if installed) "
+        PAUSE_MENU_BUTTONS = b.comment(
+                "Add \"Missions\" (the Missions mod's screen) and \"Guide\" (the BRNQuest quest book, if installed) "
                 + "buttons to the pause menu, in place of \"Save and Quit to Title\", which moves down a row.")
                 .define("pauseMenuButtons", true);
         SPEC = b.build();

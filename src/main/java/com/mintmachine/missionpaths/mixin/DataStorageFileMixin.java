@@ -18,9 +18,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Missions 0.5.2's DataStorage reads and saves {@code <world>/missions/mission_data.nbt}, but the path is a static final
- * field set once per game session. This keeps the path per instance and lets {@link StorageSwitch} move it to the world
- * that is starting. Saving also recreates the missions folder if it is missing, instead of crashing.
+ * Missions 0.5.2's DataStorage reads and saves {@code <world>/missions/mission_data.nbt}, but the path is a static
+ * final field set once per game session. This keeps the path per instance and lets {@link StorageSwitch} move it to the
+ * world that is starting. Saving also recreates the missions folder if it is missing, instead of crashing.
  */
 @Mixin(value = DataStorage.class, remap = false)
 public abstract class DataStorageFileMixin implements WorldStorage {
@@ -48,7 +48,9 @@ public abstract class DataStorageFileMixin implements WorldStorage {
         File file = this.missionsPaths$file();
         try {
             File dir = file.getParentFile();
-            if (dir != null) dir.mkdirs();
+            if (dir != null) {
+                dir.mkdirs();
+            }
             NbtIo.writeCompressed(this.data, file.toPath());
         } catch (IOException e) {
             throw new RuntimeException(e);
@@ -63,7 +65,9 @@ public abstract class DataStorageFileMixin implements WorldStorage {
 
     @Override
     public boolean missionsPaths$switchTo(File file) {
-        if (missionsPaths$same(this.missionsPaths$file(), file)) return false;
+        if (missionsPaths$same(this.missionsPaths$file(), file)) {
+            return false;
+        }
         // What's in memory belongs to the previous world and was saved when that world stopped.
         for (String key : new ArrayList<>(this.data.getAllKeys())) {
             this.data.remove(key);
