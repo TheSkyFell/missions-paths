@@ -156,10 +156,12 @@ public final class PathAssigner {
 
     static synchronized PathConfig config() {
         Path file = configDir.resolve(PathConfig.FILE_NAME);
+        // Stamped before reading: a save that lands while it's read is picked up on the next call. When the file is
+        // missing, load() writes the defaults and the next call reads them back once.
         long stamp = stamp(file);
         if (config == null || stamp != configStamp) {
             config = PathConfig.load(configDir, LOG::warn);
-            configStamp = stamp(file);
+            configStamp = stamp;
         }
         return config;
     }

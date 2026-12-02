@@ -68,17 +68,23 @@ public abstract class DataStorageFileMixin implements WorldStorage {
         if (missionsPaths$same(this.missionsPaths$file(), file)) {
             return false;
         }
-        // What's in memory belongs to the previous world and was saved when that world stopped.
+        // Read the new world's file before touching anything. If it can't be read, stop as Missions does rather than
+        // save empty data over it; nothing has changed yet, so the previous world's data stays with its own file
+        // and a save on the way out can't wipe it.
+        CompoundTag loaded = null;
+        if (file.exists()) {
+            try {
+                loaded = NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap());
+            } catch (IOException | RuntimeException e) {
+                throw new IllegalStateException("[missions_paths] Could not read " + file, e);
+            }
+        }
+        // What's in memory belongs to the previous world and was saved when that world stopped
         for (String key : new ArrayList<>(this.data.getAllKeys())) {
             this.data.remove(key);
         }
-        if (file.exists()) {
-            try {
-                this.data.merge(NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap()));
-            } catch (IOException e) {
-                // Same as Missions when it can't read the file: stop rather than save empty data over it
-                throw new RuntimeException(e);
-            }
+        if (loaded != null) {
+            this.data.merge(loaded);
         }
         this.missionsPaths$file = file;
         return true;
