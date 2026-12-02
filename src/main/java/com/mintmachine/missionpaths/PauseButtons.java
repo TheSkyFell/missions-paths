@@ -3,6 +3,7 @@ package com.mintmachine.missionpaths;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import com.mojang.logging.LogUtils;
 
@@ -99,7 +100,7 @@ final class PauseButtons {
         if (ModList.get().isLoaded("missions")) {
             specs.add(new Spec("Missions", "Your weekly missions (also opens with H)", PauseButtons::openMissions));
         }
-        if (ModList.get().isLoaded("brnquest") && brnQuest() != null) {
+        if (ModList.get().isLoaded("brnquest") && brnQuest().isPresent()) {
             String key = guideKey();
             specs.add(new Spec("Guide", "The quest book" + (key.isEmpty() ? "" : " (also opens with " + key + ")"),
                     PauseButtons::openGuide));
@@ -118,8 +119,10 @@ final class PauseButtons {
     }
 
     private static Button button(Spec s, int x, int y, int width) {
-        return Button.builder(Component.literal(s.label()), b -> s.action().run()).bounds(x, y, width, 20)
-                .tooltip(Tooltip.create(Component.literal(s.tooltip()))).build();
+        return Button.builder(Component.literal(s.label()), b -> s.action().run())
+                .bounds(x, y, width, 20)
+                .tooltip(Tooltip.create(Component.literal(s.tooltip())))
+                .build();
     }
 
     // ------------------------------------------------------------------------------------------------ Missions
@@ -140,40 +143,47 @@ final class PauseButtons {
     }
 
     // ------------------------------------------------------------------------------------------------ BRNQuest
-    private static Object[] brn; // {requestOpen method, ClientQuestState.get, revision}, or an empty array if missing
+    /** BRNQuest's requestOpen, ClientQuestState.get and its revision(). */
+    private record BrnQuest(Method requestOpen, Method state, Method revision) {}
+
+    /** Looked up the first time it's needed; empty if BRNQuest's classes aren't there. */
+    private static Optional<BrnQuest> brn;
 
     /**
      * BRNQuest's key handler sends an "open" request with the book revision the player has
      * (BrnQuestNetwork.requestOpen(ClientQuestState.get().revision())); the button does the same.
      */
-    private static Object[] brnQuest() {
+    private static Optional<BrnQuest> brnQuest() {
         if (brn == null) {
-            try {
-                Class<?> network = Class.forName("yourscraft.jasdewstarfield.brnquest.network.BrnQuestNetwork");
-                Class<?> state = Class.forName("yourscraft.jasdewstarfield.brnquest.client.ClientQuestState");
-                Method get = state.getMethod("get");
-                Method revision = get.getReturnType().getMethod("revision");
-                Method request = null;
-                for (Method m : network.getMethods()) {
-                    if (m.getName().equals("requestOpen") && m.getParameterCount() == 1) {
-                        request = m;
-                    }
-                }
-                if (request == null) {
-                    throw new NoSuchMethodException("BrnQuestNetwork.requestOpen");
-                }
-                brn = new Object[] {request, get, revision};
-            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-                LOG.error("[missions_paths] BRNQuest classes not found; the Guide button is left out: {}",
-                        e.toString());
-                brn = new Object[0];
-            }
+            brn = findBrnQuest();
         }
-        return brn.length == 0 ? null : brn;
+        return brn;
+    }
+
+    private static Optional<BrnQuest> findBrnQuest() {
+        try {
+            Class<?> network = Class.forName("yourscraft.jasdewstarfield.brnquest.network.BrnQuestNetwork");
+            Class<?> state = Class.forName("yourscraft.jasdewstarfield.brnquest.client.ClientQuestState");
+            Method get = state.getMethod("get");
+            Method revision = get.getReturnType().getMethod("revision");
+            Method request = null;
+            for (Method m : network.getMethods()) {
+                if (m.getName().equals("requestOpen") && m.getParameterCount() == 1) {
+                    request = m;
+                }
+            }
+            if (request == null) {
+                throw new NoSuchMethodException("BrnQuestNetwork.requestOpen");
+            }
+            return Optional.of(new BrnQuest(request, get, revision));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.error("[missions_paths] BRNQuest classes not found; the Guide button is left out: {}", e.toString());
+            return Optional.empty();
+        }
     }
 
     private static void openGuide() {
-        Object[] b = brnQuest();
+        BrnQuest b = brnQuest().orElse(null);
         if (b == null) {
             return;
         }
@@ -181,8 +191,8 @@ final class PauseButtons {
             // Close the pause menu first: in singleplayer the paused integrated server doesn't handle the request
             // until the game runs again. The book then opens on the next tick, as with its key.
             Minecraft.getInstance().setScreen(null);
-            Object state = ((Method) b[1]).invoke(null);
-            ((Method) b[0]).invoke(null, ((Method) b[2]).invoke(state));
+            Object state = b.state().invoke(null);
+            b.requestOpen().invoke(null, b.revision().invoke(state));
         } catch (ReflectiveOperationException | RuntimeException e) {
             LOG.error("[missions_paths] Could not open the quest book: {}", e.toString());
         }

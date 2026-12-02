@@ -11,11 +11,13 @@ import com.mintmachine.missionpaths.PathPicker.Pick;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -172,9 +174,8 @@ public final class PathAssigner {
                     LOG.warn("[missions_paths] {}", w);
                 }
             } catch (Exception e) {
-                LOG.warn("[missions_paths] Couldn't read the paths in {} ({}); every mission type uses its path from "
-                        + "{}",
-                        file, e.toString(), PathConfig.FILE_NAME);
+                LOG.warn("[missions_paths] Couldn't read the paths in {} ({}); every mission type uses its path "
+                        + "from {}", file, e.toString(), PathConfig.FILE_NAME);
                 index = PathIndex.empty();
             }
             indexStamp = stamp;
@@ -218,23 +219,21 @@ public final class PathAssigner {
             StringBuilder slots = new StringBuilder();
             cfg.slots.forEach((p, n) -> slots.append(slots.length() == 0 ? "" : ", ").append(p).append(' ').append(n));
             StringBuilder pool = new StringBuilder();
-            java.util.LinkedHashSet<String> order = new java.util.LinkedHashSet<>(cfg.slots.keySet());
-            order.addAll(new java.util.TreeSet<>(picker.paths()));
+            Set<String> order = new LinkedHashSet<>(cfg.slots.keySet());
+            order.addAll(new TreeSet<>(picker.paths()));
             for (String p : order) {
                 pool.append(pool.length() == 0 ? "" : ", ").append(p).append(' ').append(picker.count(p));
             }
             LOG.info("[missions_paths] Weekly missions by path: {} (sub-missions: {})", slots, pool);
             if (cfg.totalSlots() != MISSIONS) {
                 LOG.warn("[missions_paths] The slots in {} add up to {}, not {}: {}", PathConfig.FILE_NAME,
-                        cfg.totalSlots(),
-                        MISSIONS, cfg.totalSlots() < MISSIONS ? "the rest come from any path"
-                        : "only the first 10 are used");
+                        cfg.totalSlots(), MISSIONS,
+                        cfg.totalSlots() < MISSIONS ? "the rest come from any path" : "only the first 10 are used");
             }
             for (Map.Entry<String, Integer> e : cfg.slots.entrySet()) {
                 if (e.getValue() > 0 && picker.count(e.getKey()) == 0) {
-                    LOG.warn("[missions_paths] Path '{}' has {} slots but no sub-missions; its slots come from the "
-                            + "other paths",
-                            e.getKey(), e.getValue());
+                    LOG.warn("[missions_paths] Path '{}' has {} slots but no sub-missions; its slots come from "
+                            + "the other paths", e.getKey(), e.getValue());
                 }
             }
             for (String p : picker.paths()) {

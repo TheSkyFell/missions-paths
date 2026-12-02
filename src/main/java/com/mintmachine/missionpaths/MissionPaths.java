@@ -1,6 +1,7 @@
 package com.mintmachine.missionpaths;
 
 import com.kryeit.Missions;
+import com.kryeit.missions.config.ConfigReader;
 import com.mojang.logging.LogUtils;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -33,12 +34,15 @@ public final class MissionPaths {
         }
         NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class,
                 e -> StorageSwitch.onServerAboutToStart(e.getServer()));
-        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> {
-            if (Missions.getConfig() == null) {
-                LOG.warn("[missions_paths] The Missions mod has no config loaded; nothing to do");
-                return;
-            }
-            PathAssigner.logSummary(Missions.getConfig().getMissions());
-        });
+        NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> logSummary());
+    }
+
+    private static void logSummary() {
+        ConfigReader config = Missions.getConfig();
+        if (config == null) {
+            LOG.warn("[missions_paths] The Missions mod has no config loaded; nothing to do");
+            return;
+        }
+        PathAssigner.logSummary(config.getMissions());
     }
 }

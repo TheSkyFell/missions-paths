@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Chooses missions path by path. Knows nothing about Minecraft or the Missions mod: a sub-mission is an {@link Option}
@@ -180,7 +181,7 @@ public final class PathPicker {
         // type -> sub-missions of that type that still have a free item (sorted by type for repeatable tests)
         TreeMap<String, List<Option>> byType = new TreeMap<>();
         for (Option o : pool) {
-            if (!o.items().isEmpty() && freeItems(o, used).size() > 0) {
+            if (hasFreeItem(o, used)) {
                 byType.computeIfAbsent(o.type(), t -> new ArrayList<>()).add(o);
             }
         }
@@ -212,6 +213,15 @@ public final class PathPicker {
         return new Pick(option, items.get(rnd.nextInt(items.size())));
     }
 
+    private static boolean hasFreeItem(Option o, Set<String> used) {
+        for (String item : o.items()) {
+            if (!used.contains(Pick.key(o.type(), item))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static List<String> freeItems(Option o, Set<String> used) {
         List<String> free = new ArrayList<>(o.items().size());
         for (String item : o.items()) {
@@ -222,7 +232,7 @@ public final class PathPicker {
         return free;
     }
 
-    private static String weighted(List<String> types, java.util.function.ToDoubleFunction<String> weight, Random rnd) {
+    private static String weighted(List<String> types, ToDoubleFunction<String> weight, Random rnd) {
         double total = 0;
         for (String t : types) {
             total += Math.max(0, weight.applyAsDouble(t));

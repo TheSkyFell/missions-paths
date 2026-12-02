@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /** config/missions/paths.json: how many of the 10 weekly missions each path gets, and the paths of whole types. */
 public final class PathConfig {
@@ -93,7 +94,7 @@ public final class PathConfig {
     // ---------------------------------------------------------------- reading
 
     /** Reads {@code dir/paths.json}, writing the defaults there first if it doesn't exist. Never throws. */
-    static PathConfig load(Path dir, java.util.function.Consumer<String> warn) {
+    static PathConfig load(Path dir, Consumer<String> warn) {
         Path file = dir.resolve(FILE_NAME);
         PathConfig def = defaults();
         if (!Files.exists(file)) {
