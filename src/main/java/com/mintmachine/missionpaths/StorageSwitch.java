@@ -33,7 +33,9 @@ public final class StorageSwitch {
     /** Called as a server is about to start, before any player joins. */
     public static void onServerAboutToStart(MinecraftServer server) {
         WorldStorage current = storage;
-        if (current == null) return; // first world this session: Missions reads this world's file itself
+        if (current == null) {
+            return; // first world this session: Missions reads this world's file itself
+        }
         File file = fileFor(server);
         if (current.missionsPaths$switchTo(file)) {
             LOG.info("[missions_paths] Missions data now read from and saved to {}", file);

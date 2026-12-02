@@ -28,8 +28,11 @@ public final class MissionPaths {
 
     public MissionPaths(ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
-        if (FMLEnvironment.dist.isClient()) PauseButtons.register();
-        NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class, e -> StorageSwitch.onServerAboutToStart(e.getServer()));
+        if (FMLEnvironment.dist.isClient()) {
+            PauseButtons.register();
+        }
+        NeoForge.EVENT_BUS.addListener(ServerAboutToStartEvent.class,
+                e -> StorageSwitch.onServerAboutToStart(e.getServer()));
         NeoForge.EVENT_BUS.addListener(ServerStartedEvent.class, e -> {
             if (Missions.getConfig() == null) {
                 LOG.warn("[missions_paths] The Missions mod has no config loaded; nothing to do");

@@ -46,13 +46,25 @@ final class PauseButtons {
     }
 
     private static void onScreenInit(ScreenEvent.Init.Post event) {
-        if (!(event.getScreen() instanceof PauseScreen screen) || !screen.showsPauseMenu()) return;
-        if (!ClientConfig.pauseMenuButtons()) return;
+        if (!(event.getScreen() instanceof PauseScreen screen) || !screen.showsPauseMenu()) {
+            return;
+        }
+        if (!ClientConfig.pauseMenuButtons()) {
+            return;
+        }
         List<Spec> specs = specs();
-        if (specs.isEmpty()) return;
+        if (specs.isEmpty()) {
+            return;
+        }
         List<AbstractWidget> widgets = new ArrayList<>();
-        for (GuiEventListener l : event.getListenersList()) if (l instanceof AbstractWidget w) widgets.add(w);
-        if (widgets.isEmpty()) return;
+        for (GuiEventListener l : event.getListenersList()) {
+            if (l instanceof AbstractWidget w) {
+                widgets.add(w);
+            }
+        }
+        if (widgets.isEmpty()) {
+            return;
+        }
 
         AbstractWidget quit = null;
         for (AbstractWidget w : widgets) {
@@ -63,14 +75,23 @@ final class PauseButtons {
         }
         if (quit != null && quit.getY() + quit.getHeight() + ROW <= screen.height - 2) {
             int quitY = quit.getY();
-            for (AbstractWidget w : widgets) if (w.getY() >= quitY) w.setY(w.getY() + ROW);
+            for (AbstractWidget w : widgets) {
+                if (w.getY() >= quitY) {
+                    w.setY(w.getY() + ROW);
+                }
+            }
             addRow(event, specs, quit.getX(), quitY, quit.getWidth());
             return;
         }
         int bottom = 0;
-        for (AbstractWidget w : widgets) bottom = Math.max(bottom, w.getY() + w.getHeight());
-        if (bottom + 4 + 20 <= screen.height - 2) addRow(event, specs, screen.width / 2 - 102, bottom + 4, 204);
-        else addRow(event, specs, 6, 6, 80 * specs.size() + (specs.size() - 1) * GAP);
+        for (AbstractWidget w : widgets) {
+            bottom = Math.max(bottom, w.getY() + w.getHeight());
+        }
+        if (bottom + 4 + 20 <= screen.height - 2) {
+            addRow(event, specs, screen.width / 2 - 102, bottom + 4, 204);
+        } else {
+            addRow(event, specs, 6, 6, 80 * specs.size() + (specs.size() - 1) * GAP);
+        }
     }
 
     private static List<Spec> specs() {
@@ -80,7 +101,8 @@ final class PauseButtons {
         }
         if (ModList.get().isLoaded("brnquest") && brnQuest() != null) {
             String key = guideKey();
-            specs.add(new Spec("Guide", "The quest book" + (key.isEmpty() ? "" : " (also opens with " + key + ")"), PauseButtons::openGuide));
+            specs.add(new Spec("Guide", "The quest book" + (key.isEmpty() ? "" : " (also opens with " + key + ")"),
+                    PauseButtons::openGuide));
         }
         return specs;
     }
@@ -108,10 +130,13 @@ final class PauseButtons {
             mc.setScreen((Screen) c.getDeclaredConstructor().newInstance());
             return;
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            LOG.warn("[missions_paths] Could not open the mission screen directly ({}); asking the server", e.toString());
+            LOG.warn("[missions_paths] Could not open the mission screen directly ({}); asking the server",
+                    e.toString());
         }
         // Fallback: the server's /missions command sends the player the same screen
-        if (mc.player != null) mc.player.connection.sendCommand("missions");
+        if (mc.player != null) {
+            mc.player.connection.sendCommand("missions");
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ BRNQuest
@@ -130,12 +155,17 @@ final class PauseButtons {
                 Method revision = get.getReturnType().getMethod("revision");
                 Method request = null;
                 for (Method m : network.getMethods()) {
-                    if (m.getName().equals("requestOpen") && m.getParameterCount() == 1) request = m;
+                    if (m.getName().equals("requestOpen") && m.getParameterCount() == 1) {
+                        request = m;
+                    }
                 }
-                if (request == null) throw new NoSuchMethodException("BrnQuestNetwork.requestOpen");
+                if (request == null) {
+                    throw new NoSuchMethodException("BrnQuestNetwork.requestOpen");
+                }
                 brn = new Object[] {request, get, revision};
             } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-                LOG.error("[missions_paths] BRNQuest classes not found; the Guide button is left out: {}", e.toString());
+                LOG.error("[missions_paths] BRNQuest classes not found; the Guide button is left out: {}",
+                        e.toString());
                 brn = new Object[0];
             }
         }
@@ -144,7 +174,9 @@ final class PauseButtons {
 
     private static void openGuide() {
         Object[] b = brnQuest();
-        if (b == null) return;
+        if (b == null) {
+            return;
+        }
         try {
             // Close the pause menu first: in singleplayer the paused integrated server doesn't handle the request
             // until the game runs again. The book then opens on the next tick, as with its key.
@@ -159,7 +191,9 @@ final class PauseButtons {
     /** The key bound to BRNQuest's "open book" (J unless changed), for the tooltip; "" if unbound. */
     private static String guideKey() {
         for (KeyMapping k : Minecraft.getInstance().options.keyMappings) {
-            if (k.getName().equals("key.brnquest.open")) return k.isUnbound() ? "" : k.getTranslatedKeyMessage().getString();
+            if (k.getName().equals("key.brnquest.open")) {
+                return k.isUnbound() ? "" : k.getTranslatedKeyMessage().getString();
+            }
         }
         return "J";
     }

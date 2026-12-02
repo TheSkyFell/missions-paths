@@ -30,9 +30,11 @@ public abstract class DataStorageMixin {
 
     @Inject(method = "reassignActiveMissions", at = @At("HEAD"), cancellable = true)
     private void missionsPaths$assignWeek(Map<MissionType, ConfigReader.MissionTypeConfig> missions, UUID player,
-                                          CallbackInfo ci) {
+            CallbackInfo ci) {
         List<CompoundTag> week = PathAssigner.week(missions);
-        if (week == null) return;
+        if (week == null) {
+            return;
+        }
         ListTag list = this.getActiveMissionsTag(player);
         list.clear();
         list.addAll(week);
@@ -41,10 +43,12 @@ public abstract class DataStorageMixin {
 
     @Inject(method = "reassignActiveMission", at = @At("HEAD"), cancellable = true)
     private void missionsPaths$reroll(Map<MissionType, ConfigReader.MissionTypeConfig> missions, UUID player, int index,
-                                      CallbackInfo ci) {
+            CallbackInfo ci) {
         ListTag list = this.getActiveMissionsTag(player);
         CompoundTag replacement = PathAssigner.reroll(missions, list, index);
-        if (replacement == null) return;
+        if (replacement == null) {
+            return;
+        }
         list.set(index, replacement);
         ci.cancel();
     }
